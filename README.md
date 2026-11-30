@@ -48,8 +48,8 @@ Open <http://localhost:8080>.
    mkdir -p .github/workflows && mv deploy/build-image.yml .github/workflows/
    ```
    On each push to `main`, the *Build image* action publishes
-   `ghcr.io/<your-user>/seri-game-dashboard:latest`. Check the Actions tab until it's green.
-2. **Let the box pull the image.** On GitHub, go to your profile → Packages →
+   `ghcr.io/serifine/seri-game-dashboard:latest`. Check the Actions tab until it's green.
+2. **Let the box pull the image.** Open [your packages](https://github.com/serifine?tab=packages) →
    `seri-game-dashboard` → Package settings → change visibility to **Public**.
    The image holds no secrets. Or keep it private and add a GitHub token under
    TrueNAS **Apps → Configuration → Manage Container Image Registries**.

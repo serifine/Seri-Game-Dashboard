@@ -1,5 +1,5 @@
 # Builds the Docker image on every push to main and publishes it to
-# ghcr.io/<your-user>/seri-game-dashboard for both Intel/AMD and ARM boxes.
+# ghcr.io/serifine/seri-game-dashboard for both Intel/AMD and ARM boxes.
 # No secrets to set up: it uses the repository's built-in GITHUB_TOKEN.
 name: Build image
 

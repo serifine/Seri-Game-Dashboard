@@ -4,7 +4,7 @@
 
 services:
   dashboard:
-    image: ghcr.io/CHANGE_ME_GITHUB_USER/seri-game-dashboard:latest
+    image: ghcr.io/serifine/seri-game-dashboard:latest
     pull_policy: always
     restart: unless-stopped
     labels: { seri.ignore: "true" }
