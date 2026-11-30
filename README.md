@@ -11,9 +11,10 @@ with a share link. Curious how it works? See [docs/how-it-works.md](docs/how-it-
 | `STEALTH` | No (default `true`) | `false` while developing |
 | `TRUST_LAN_PORT` | No (default `false`) | `true` on your Mac only, because Docker Desktop hides your real IP |
 
-These are **never committed**. Locally they live in `.env`, which git ignores.
-On HexOS you type them into the app's YAML. The GitHub repository only holds
-`.env.example` as a template, and the image build needs no secrets.
+These are **never committed**. On your Mac they live in `.env`, which git
+ignores. On HexOS you type them into the TrueNAS YAML editor, which stores them
+on the box. The repository only holds placeholders, and the image build needs
+no secrets.
 
 ## 1. Create the database (once)
 
@@ -38,28 +39,25 @@ cp .env.example .env      # then put your password and DB host in .env
 docker compose up --build
 ```
 
-Open <http://localhost:8080>.
+Open <http://localhost:9550>.
 
 ## 3. Put it on HexOS
 
-1. **Push this folder to GitHub.** First move the build workflow into place
-   (I couldn't write into `.github` on your Mac):
-   ```sh
-   mkdir -p .github/workflows && mv deploy/build-image.yml .github/workflows/
-   ```
-   On each push to `main`, the *Build image* action publishes
+1. **Push to GitHub.** On each push to `main`, the *Build image* action
+   (`.github/workflows/build-image.yml`) publishes
    `ghcr.io/serifine/seri-game-dashboard:latest`. Check the Actions tab until it's green.
 2. **Let the box pull the image.** Open [your packages](https://github.com/serifine?tab=packages) →
    `seri-game-dashboard` → Package settings → change visibility to **Public**.
    The image holds no secrets. Or keep it private and add a GitHub token under
    TrueNAS **Apps → Configuration → Manage Container Image Registries**.
 3. **Install the app.** In the TrueNAS screens on your box, go to **Apps →
-   Discover Apps → ⋮ → Install via YAML**. Paste `deploy/hexos.yaml`, replace
-   every `CHANGE_ME`, and save.
-4. **Connect Cloudflare.** In Cloudflare Zero Trust → Tunnels, copy your tunnel
-   token into `TUNNEL_TOKEN`. Set the public hostname's service to
-   `http://dashboard:8081`. Never use port 8080 here.
-5. **Finish setup from home.** Open `http://<box-ip>:8080/admin`. Set *Public
+   Discover Apps → ⋮ → Install via YAML**. Paste `deploy/hexos.yaml`, then
+   replace `CHANGE_ME_PASSWORD` and `CHANGE_ME_DB_HOST` *in the TrueNAS editor*.
+   Don't save real values back into the repo file.
+4. **Point your existing tunnel at it.** In Cloudflare Zero Trust → Tunnels →
+   your tunnel → Public hostnames, add a hostname whose service is
+   `http://<box-ip>:9551`. Always use 9551, never 9550.
+5. **Finish setup from home.** Open `http://<box-ip>:9550/admin`. Set *Public
    dashboard URL* to your tunnel hostname, add your servers, and create share links.
 
 To update later: push to GitHub, wait for the build, then open the app in

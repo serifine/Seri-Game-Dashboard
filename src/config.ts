@@ -10,9 +10,9 @@ function bool(v: string | undefined, fallback: boolean): boolean {
 
 export const config = {
   /** Port published on the box for LAN users. LAN IPs here are admins. */
-  lanPort: Number(env.PORT ?? 8080),
+  lanPort: Number(env.PORT ?? 9550),
   /** Port only cloudflared talks to. Nobody arriving here is ever treated as local. */
-  tunnelPort: Number(env.TUNNEL_PORT ?? 8081),
+  tunnelPort: Number(env.TUNNEL_PORT ?? 9551),
   /** Your own Postgres, e.g. postgres://dashboard_app:secret@192.168.1.10:5432/game-dashboard. Required. */
   databaseUrl: env.DATABASE_URL ?? "",
   /** tcp://socket-proxy:2375 (recommended) or unix:///var/run/docker.sock */

@@ -6,7 +6,7 @@ Background for the curious. To get it running, see the [README](../README.md).
 
 | Who | How they get in | What they see |
 | --- | --- | --- |
-| You, at home | Open `http://<box-ip>:8080` from your home network | Everything, plus the Admin page and a "Still to do" list |
+| You, at home | Open `http://<box-ip>:9550` from your home network | Everything, plus the Admin page and a "Still to do" list |
 | Friends | A share link like `https://games.example.com/?key=…` | The server cards only |
 | Anyone else | — | Nothing. The connection closes without a reply. |
 
@@ -14,13 +14,13 @@ Background for the curious. To get it running, see the [README](../README.md).
 `cloudflared` container, which has a *private* IP address. A plain "private IP
 means local" rule would make every internet visitor an admin. So:
 
-- **8080 (LAN port)** is published on the box. A request here counts as local
+- **9550 (LAN port)** is published on the box. A request here counts as local
   only if its source IP is in `LAN_CIDRS` *and* it carries no Cloudflare headers
   (`CF-Connecting-IP`, `CF-Ray`, and so on).
-- **8081 (tunnel port)** is not published, and only cloudflared talks to it.
+- **9551 (tunnel port)** is where your Cloudflare tunnel sends traffic.
   Nothing arriving here is ever treated as local, so it needs a share key.
 
-> ⚠️ Never point Cloudflare at 8080, and never port-forward 8080 on your router.
+> ⚠️ Never point Cloudflare at 9550, and never port-forward 9550 on your router.
 > Docker can rewrite source addresses to its own gateway IP, which would look local.
 
 **Share links.** When a friend opens their link, the server checks the key and
@@ -83,7 +83,7 @@ Images are stored in your Postgres database, so backing it up covers them too.
 | `DATABASE_URL` | none, required | Your Postgres connection string |
 | `DOCKER_HOST` | `tcp://socket-proxy:2375` | Socket proxy, or `unix:///var/run/docker.sock` for dev |
 | `STEALTH` | `true` | Drop unauthorized requests without replying |
-| `PORT` / `TUNNEL_PORT` | `8080` / `8081` | LAN port / tunnel-only port |
+| `PORT` / `TUNNEL_PORT` | `9550` / `9551` | LAN port / tunnel-only port |
 | `LAN_CIDRS` | private ranges | Source IPs that count as home on the LAN port |
 | `TRUST_LAN_PORT` | `false` | Skip the source-IP check on the LAN port (Docker Desktop on Mac only) |
 | `IP_LOOKUP_URL` | `https://api.ipify.org` | Where your public IP is looked up (cached 5 min) |

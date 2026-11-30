@@ -1,6 +1,6 @@
 # Paste into TrueNAS: Apps > Discover Apps > ⋮ > Install via YAML.
-# Replace every CHANGE_ME value first. (This screen has no .env file, so the
-# values go straight in here.)
+# Fill in CHANGE_ME values in the TrueNAS editor only. TrueNAS stores them on
+# the box. Never put real values in this file: it's committed to git.
 
 services:
   dashboard:
@@ -14,9 +14,11 @@ services:
       STEALTH: "true"
       DOCKER_HOST: tcp://socket-proxy:2375
     ports:
-      - "8080:8080"   # open http://<box-ip>:8080 from home. Never port-forward this.
+      - "9550:9550"   # LAN port: open http://<box-ip>:9550 from home. Never port-forward it.
+      - "9551:9551"   # Tunnel port: point your existing Cloudflare tunnel here. Needs a share key.
     networks: [backend, frontend]
 
+  # Read-only access to the Docker API: lists and inspects containers, nothing else.
   socket-proxy:
     image: tecnativa/docker-socket-proxy:v0.4.1
     restart: unless-stopped
@@ -28,17 +30,6 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks: [backend]
-
-  # Cloudflare Tunnel. In Cloudflare Zero Trust, set the tunnel's public
-  # hostname service to http://dashboard:8081
-  cloudflared:
-    image: cloudflare/cloudflared:2025.11.1
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    labels: { seri.ignore: "true" }
-    environment:
-      TUNNEL_TOKEN: CHANGE_ME_TUNNEL_TOKEN
-    networks: [frontend]
 
 networks:
   backend:

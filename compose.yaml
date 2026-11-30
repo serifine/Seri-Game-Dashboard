@@ -16,7 +16,7 @@ services:
       TRUST_LAN_PORT: ${TRUST_LAN_PORT:-false}
       DOCKER_HOST: tcp://socket-proxy:2375
     ports:
-      - "8080:8080"   # LAN port. The tunnel port (8081) is never published.
+      - "9550:9550"   # LAN port. The tunnel port (9551) is never published.
     networks: [backend, frontend]
 
   # Read-only access to the Docker API: lists and inspects containers, nothing else.

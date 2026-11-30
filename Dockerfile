@@ -13,14 +13,14 @@ COPY public ./public
 RUN chown -R root:root /app && chmod -R a+rX,go-w /app
 
 ENV NODE_ENV=production \
-    PORT=8080 \
-    TUNNEL_PORT=8081
+    PORT=9550 \
+    TUNNEL_PORT=9551
 
 USER bun
 
-EXPOSE 8080 8081
+EXPOSE 9550 9551
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD bun -e "const r = await fetch('http://127.0.0.1:' + (process.env.PORT ?? 8080) + '/healthz'); process.exit(r.ok ? 0 : 1)"
+  CMD bun -e "const r = await fetch('http://127.0.0.1:' + (process.env.PORT ?? 9550) + '/healthz'); process.exit(r.ok ? 0 : 1)"
 
 CMD ["bun", "src/server.ts"]
