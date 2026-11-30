@@ -54,6 +54,11 @@ Open <http://localhost:9550>.
    Discover Apps → ⋮ → Install via YAML**. Paste `deploy/hexos.yaml`, then
    replace `CHANGE_ME_PASSWORD` and `CHANGE_ME_DB_HOST` *in the TrueNAS editor*.
    Don't save real values back into the repo file.
+   For the database host, use the LAN IP of the machine running Postgres (your
+   box's own IP if Postgres runs there). `localhost` and `host.docker.internal`
+   only work on your Mac. If the log keeps saying `waiting for database`, check
+   that Postgres publishes port 5432 and that its `pg_hba.conf` allows
+   password logins from Docker's network (`172.16.0.0/12`) or your LAN.
 4. **Point your existing tunnel at it.** In Cloudflare Zero Trust → Tunnels →
    your tunnel → Public hostnames, add a hostname whose service is
    `http://<box-ip>:9551`. Always use 9551, never 9550.

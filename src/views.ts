@@ -69,9 +69,11 @@ function serverCard(c: Card, address: string | null, admin: boolean) {
   const banner = s.banner_image_id
     ? html`<img class="banner" src="/img/${s.banner_image_id}" alt="">`
     : html`<div class="banner placeholder" aria-hidden="true">${(s.game || s.name).slice(0, 1).toUpperCase()}</div>`;
+  // Env values (passwords, world names, seeds) are things friends paste into
+  // the game, so they get a Copy button. Password-like ones stay blurred.
   const rows = [
-    ...details(s.details),
-    ...c.envDetails,
+    ...details(s.details).map((r) => ({ ...r, copy: false })),
+    ...c.envDetails.map((r) => ({ ...r, copy: true })),
   ];
   return html`<article class="card status-${c.status}">
   ${banner}
@@ -89,7 +91,7 @@ function serverCard(c: Card, address: string | null, admin: boolean) {
       ${s.password && (s.show_password || admin)
         ? html`<dt>Password</dt><dd>${copyable(s.password, true)}</dd>`
         : ""}
-      ${rows.map((r) => html`<dt>${r.label || "Note"}</dt><dd>${r.value}</dd>`)}
+      ${rows.map((r) => html`<dt>${r.label || "Note"}</dt><dd>${r.copy ? copyable(r.value, /pass|secret/i.test(r.label)) : r.value}</dd>`)}
     </dl>
     ${admin
       ? html`<div class="admin-row">

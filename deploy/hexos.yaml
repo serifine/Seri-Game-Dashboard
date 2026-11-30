@@ -10,6 +10,9 @@ services:
     labels: { seri.ignore: "true" }
     depends_on: [socket-proxy]
     environment:
+      # CHANGE_ME_DB_HOST: the LAN IP of the machine running Postgres (e.g. your
+      # box's own IP). Not localhost or host.docker.internal: those don't reach
+      # the host from a container on Linux.
       DATABASE_URL: postgres://dashboard_app:CHANGE_ME_PASSWORD@CHANGE_ME_DB_HOST:5432/game-dashboard
       STEALTH: "true"
       DOCKER_HOST: tcp://socket-proxy:2375
