@@ -1,0 +1,46 @@
+# Paste into TrueNAS: Apps > Discover Apps > ⋮ > Install via YAML.
+# Replace every CHANGE_ME value first. (This screen has no .env file, so the
+# values go straight in here.)
+
+services:
+  dashboard:
+    image: ghcr.io/CHANGE_ME_GITHUB_USER/seri-game-dashboard:latest
+    pull_policy: always
+    restart: unless-stopped
+    labels: { seri.ignore: "true" }
+    depends_on: [socket-proxy]
+    environment:
+      DATABASE_URL: postgres://dashboard_app:CHANGE_ME_PASSWORD@CHANGE_ME_DB_HOST:5432/game-dashboard
+      STEALTH: "true"
+      DOCKER_HOST: tcp://socket-proxy:2375
+    ports:
+      - "8080:8080"   # open http://<box-ip>:8080 from home. Never port-forward this.
+    networks: [backend, frontend]
+
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.4.1
+    restart: unless-stopped
+    labels: { seri.ignore: "true" }
+    environment:
+      CONTAINERS: 1
+      POST: 0
+      DISABLE_IPV6: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [backend]
+
+  # Cloudflare Tunnel. In Cloudflare Zero Trust, set the tunnel's public
+  # hostname service to http://dashboard:8081
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    labels: { seri.ignore: "true" }
+    environment:
+      TUNNEL_TOKEN: CHANGE_ME_TUNNEL_TOKEN
+    networks: [frontend]
+
+networks:
+  backend:
+    internal: true
+  frontend: {}
