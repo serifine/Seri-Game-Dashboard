@@ -42,7 +42,9 @@ const openCard = computed(
     <h2>Still to do</h2>
     <ul>
       <li v-for="(todo, index) in data.todos" :key="index">
-        <RouterLink v-if="todo.href" :to="todo.href">{{ todo.text }}</RouterLink>
+        <RouterLink v-if="todo.href" :to="todo.href">{{
+          todo.text
+        }}</RouterLink>
         <template v-else>{{ todo.text }}</template>
       </li>
     </ul>
@@ -54,11 +56,7 @@ const openCard = computed(
       :key="group.key"
       class="servers"
       :aria-labelledby="split ? `${group.key}-head` : undefined">
-      <h2
-        v-if="split"
-        :id="`${group.key}-head`"
-        class="section-head"
-        :class="`section-${group.key}`">
+      <h2 v-if="split" :id="`${group.key}-head`" class="section-head">
         {{ group.title }} <span class="count">{{ group.cards.length }}</span>
       </h2>
       <div class="grid">
@@ -109,14 +107,6 @@ const openCard = computed(
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-}
-
-.section-running {
-  color: var(--running);
-}
-
-.section-stopped {
-  color: var(--stopped);
 }
 
 @media (prefers-color-scheme: dark) {
