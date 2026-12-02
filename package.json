@@ -4,12 +4,35 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "bun src/server.ts",
-    "dev": "STEALTH=false bun --watch src/server.ts",
+    "dev": "PORT=9550 bun --watch server/main.ts",
+    "dev:admin": "PORT=9550 ENABLE_ADMIN=true bun --watch server/main.ts",
+    "dev:debug": "LOG_LEVEL=debug bun run dev",
+    "watch": "bun run dev",
+    "watch:debug": "bun run dev:debug",
+    "build": "bun run build:client && bun run build:ssr && bun run build:server",
+    "build:client": "vite build",
+    "build:ssr": "vite build --ssr src/entry-server.ts --outDir ../dist/ssr",
+    "build:server": "bun build server/main.ts --target=bun --outdir=dist/server --minify-syntax --external vite --external @nestjs/microservices --external @nestjs/microservices/* --external @nestjs/websockets --external @nestjs/websockets/* --external @nestjs/platform-express --external @fastify/view --external class-transformer --external class-validator",
+    "start": "NODE_ENV=production bun dist/server/main.js",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
-    "typescript": "^7.0.2"
-  }
+    "@vitejs/plugin-vue": "^6.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/static": "^10.1.12",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-fastify": "^12.6.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "vue": "^3.5.46",
+    "vue-router": "^5.6.0"
+  },
+  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

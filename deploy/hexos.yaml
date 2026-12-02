@@ -7,34 +7,16 @@ services:
     image: ghcr.io/serifine/seri-game-dashboard:latest
     pull_policy: always
     restart: unless-stopped
-    labels: { seri.ignore: "true" }
-    depends_on: [socket-proxy]
     environment:
       # CHANGE_ME_DB_HOST: the LAN IP of the machine running Postgres (e.g. your
       # box's own IP). Not localhost or host.docker.internal: those don't reach
       # the host from a container on Linux.
       DATABASE_URL: postgres://dashboard_app:CHANGE_ME_PASSWORD@CHANGE_ME_DB_HOST:5432/game-dashboard
-      STEALTH: "true"
-      DOCKER_HOST: tcp://socket-proxy:2375
+      # Your AMP 3 panel and a view-only AMP account made for this app (see README).
+      AMP_URL: http://CHANGE_ME_AMP_HOST:8443
+      AMP_USERNAME: CHANGE_ME_AMP_USER
+      AMP_PASSWORD: CHANGE_ME_AMP_PASSWORD
+      # No ENABLE_ADMIN here: this is the copy Cloudflare serves, so everyone
+      # needs a share link. Manage things from a local copy instead (see README).
     ports:
-      - "9550:9550"   # LAN port: open http://<box-ip>:9550 from home. Never port-forward it.
-      - "9551:9551"   # Tunnel port: point your existing Cloudflare tunnel here. Needs a share key.
-    networks: [backend, frontend]
-
-  # Read-only access to the Docker API: lists and inspects containers, nothing else.
-  socket-proxy:
-    image: tecnativa/docker-socket-proxy:v0.4.1
-    restart: unless-stopped
-    labels: { seri.ignore: "true" }
-    environment:
-      CONTAINERS: 1
-      POST: 0
-      DISABLE_IPV6: 1
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks: [backend]
-
-networks:
-  backend:
-    internal: true
-  frontend: {}
+      - "9550:9550"   # Point your Cloudflare tunnel here. Never port-forward it.

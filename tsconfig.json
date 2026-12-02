@@ -1,11 +1,24 @@
 {
+  // Type-checks the server, shared code and the client's .ts files with
+  // TypeScript 7. .vue files are compiled (not type-checked) by Vite.
   "compilerOptions": {
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["bun"]
-  }
+    // NestJS's dependency injection reads constructor types from decorator
+    // metadata. Bun emits it when running and bundling.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "types": ["bun", "vite/client"],
+    // Server imports: @/ is server/, @shared/ is shared/ (the types both sides use).
+    "paths": {
+      "@/*": ["./server/*"],
+      "@shared/*": ["./shared/*"]
+    }
+  },
+  "include": ["server", "shared", "client/src", "vite.config.ts"]
 }

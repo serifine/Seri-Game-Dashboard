@@ -6,22 +6,21 @@ Background for the curious. To get it running, see the [README](../README.md).
 
 | Who | How they get in | What they see |
 | --- | --- | --- |
-| You, at home | Open `http://<box-ip>:9550` from your home network | Everything, plus the Admin page and a "Still to do" list |
+| You | A copy you run yourself with `ENABLE_ADMIN=true` | Everything, plus the Admin pages and a "Still to do" list |
 | Friends | A share link like `https://games.example.com/?key=…` | The server cards only |
 | Anyone else | — | Nothing. The connection closes without a reply. |
 
-**Why there are two ports.** Cloudflare Tunnel traffic arrives from the
-`cloudflared` container, which has a *private* IP address. A plain "private IP
-means local" rule would make every internet visitor an admin. So:
+The dashboard listens on one port (9550), which is where your Cloudflare
+tunnel points. The copy Cloudflare serves runs without `ENABLE_ADMIN`, so it
+has no admin pages at all: everyone needs a share link, and `/api/admin/*`
+answers "not found".
 
-- **9550 (LAN port)** is published on the box. A request here counts as local
-  only if its source IP is in `LAN_CIDRS` *and* it carries no Cloudflare headers
-  (`CF-Connecting-IP`, `CF-Ray`, and so on).
-- **9551 (tunnel port)** is where your Cloudflare tunnel sends traffic.
-  Nothing arriving here is ever treated as local, so it needs a share key.
-
-> ⚠️ Never point Cloudflare at 9550, and never port-forward 9550 on your router.
-> Docker can rewrite source addresses to its own gateway IP, which would look local.
+To manage things, you run a second copy yourself (for example `bun run dev` on
+your Mac) with `ENABLE_ADMIN=true`, pointed at the same database. On that copy
+every visitor is an admin, so keep it to yourself: Docker Compose publishes it
+on `127.0.0.1` only. As a safety net, a request that came through Cloudflare
+(`CF-Connecting-IP`, `CF-Ray` and similar headers) is never an admin, even
+with `ENABLE_ADMIN` on.
 
 **Share links.** When a friend opens their link, the server checks the key and
 replies with a cookie holding that same key. It then redirects them to the same
@@ -29,49 +28,103 @@ page without `?key=` in the address. After that the browser sends the cookie on
 its own, for up to 90 days. Revoking or expiring a link stops the cookie
 working too.
 
-**Stealth mode** (`STEALTH=true`, the default). A request without access gets
-no HTTP response: the socket is closed after about a second. Through the tunnel,
-Cloudflare then shows its usual "origin unreachable" page, which is exactly what
-visitors would see if the server were off. Set `STEALTH=false` while developing
-to get a plain 403 instead.
+**Strangers.** A request without a valid share key (and without admin) gets a
+`404 Not found`, the same as any page that doesn't exist. Only `/healthz` and
+the built `/assets/` files (which hold no data) answer without a key.
 
-## Docker access
+## Reading servers from AMP
 
-The dashboard never mounts the Docker socket itself. It talks to
-[`tecnativa/docker-socket-proxy`](https://github.com/Tecnativa/docker-socket-proxy),
-which allows only `GET` requests to the `/containers` endpoints. Starting or
-stopping containers, reading images, or anything else returns 403.
+The dashboard reads your servers from the AMP 3 panel API. Friends' browsers
+never talk to AMP: the dashboard calls it from the server, and AMP itself can
+stay LAN-only.
 
-From each container the app reads its name, image, state, health check result,
-status text, published ports, network mode, labels and environment variables.
+AMP 3 has no API keys, so the dashboard signs in with a view-only account
+(`POST /api/Auth/login`), keeps the session token, and renews it before it
+expires. If signing in fails, it waits a minute before trying again, because AMP
+blocks an address after too many failed sign-ins. Everything it reads is cached
+for 15 seconds, so friends reloading the page don't add load on the panel.
 
-- **Up/down status.** A server is *Online* when its container is running and not
-  failing its health check. It shows *Starting* or *Unhealthy* from the health
-  check, *Offline* when stopped, and *Container missing* if it was removed.
-  Containers without a health check are judged by running or not.
-- **Ports.** Ports fill in automatically when a container publishes exactly one
-  host port. Otherwise you choose one, or add a `seri.port` label. Containers on
-  host networking publish nothing, so you enter their port by hand.
-- **Environment variables.** Docker hands over *all* of a container's variables,
-  secrets included. The dashboard shows only the ones you list in a server's
-  "Show these container variables" box, such as `Password=SERVER_PASS, WORLD_NAME`.
+- **Which servers.** Every server the account can see (`GET /api/Shards`) gets a
+  card. Hide one, or add details, from the Admin page with *Customise*.
+- **Up/down status** (`GET /api/Shards/{id}/state`). AMP reports a state
+  number; the dashboard shows *Running* once the server is ready for players,
+  *Starting* from launch until then (AMP's "running, not ready yet" included),
+  *Stopping*, *Updating*, *Asleep* (AMP's sleep mode: it wakes when someone
+  joins), *Waiting for Seri* (AMP needs someone to act, such as accepting a
+  licence), *Failed to start*, *Stopped* and *Suspended*.
+- **Connect address** (`GET /api/Shards/endpoints`). The public address AMP
+  reports. Your address override (a DDNS name) replaces the host, and a port set
+  on the server replaces the port. If AMP reports no public address, the
+  dashboard falls back to looking up your public IP.
+- **Players** (`GET /api/Shards/{id}/metrics`). How many people are on right
+  now, out of the maximum, while the server is online. Names are never shown.
+- **AMP settings** (`GET /api/Shards/{id}/settings`). Each game has a
+  profile (Admin → Games) that picks which settings become badges on the card
+  and which are listed in the details window. Password settings are never
+  shown, except the one a profile names as the join password, and AMP masks
+  most of those with asterisks. When it does, the password typed on the
+  server's Edit page is used instead. Valheim and Project Zomboid have built-in
+  profiles; saving your own replaces it.
+- **Mods.** A profile can read mods from a folder (`GET /api/shards/{id}/files`,
+  which needs files.read on that folder) or from a setting of Steam Workshop
+  IDs. Workshop names come from Steam's public API, fetched by the dashboard
+  and cached for a day, so friends' IPs aren't sent to Steam. A second setting
+  (Zomboid's Load Mods) says which mods are switched on.
+- **Request start** (`POST /api/Shards/{id}/start`). Anyone who can see a
+  stopped server can ask AMP to start it from its details window. The request
+  must come from the dashboard's own page, each server can only be asked once
+  every two minutes, and the log records who asked (by share link name).
+  Needs power.start; without it, people are told to ask you instead.
+- **Artwork.** For Steam games, the dashboard fetches the game's Steam header
+  image itself and serves it, so friends' IPs aren't sent to Steam.
 
-### Optional labels on your game containers
+If AMP can't be reached, no servers are shown until it's back.
 
-These labels pre-fill the form when you click "Set up":
+## Live status
 
-```yaml
-labels:
-  seri.name: "Valheim (Seriland)"
-  seri.game: "Valheim"
-  seri.port: "2456"
-  seri.env: "Password=SERVER_PASS, World=WORLD_NAME"
-  # seri.ignore: "true"   # hide a container from the dashboard entirely
-```
+Pages update by themselves, without reloading:
+
+- **Every 20 seconds** the page asks the dashboard for every server's status
+  (`GET /api/status`). That answer comes from the 15-second snapshot above.
+- **Every 2 seconds**, for each server that's starting, stopping or updating,
+  or that someone has just asked to start, it asks
+  `GET /api/servers/:id/status`. That route asks AMP every time and is never
+  cached, so a starting server's card changes as soon as AMP says so.
+  Requests that arrive while one is already in flight for the same server
+  share its answer, so many people watching cost AMP one request at a time.
+
+## How it's built
+
+- **Server:** NestJS on Fastify, running on Bun (`server/`). It renders each
+  page of the Vue app to HTML on the server, with the page's data embedded, and
+  serves the JSON API the pages use afterwards. It follows the usual Nest
+  layout:
+  - `modules/<feature>/` holds one Nest module per feature (servers, admin,
+    pages, ssr, games, media, health), each with its controller and service.
+  - `providers/` holds the clients for the outside world (Postgres, AMP,
+    Steam, the public-IP lookup). They are shared by every module.
+  - `guards/` decides who may make each request. `AccessGuard` (global) works
+    out who the request comes from and gives strangers a 404. `SameOriginGuard`
+    (global) blocks changes sent from other sites. `AdminGuard`, added to a
+    route with `@AdminOnly()`, gives a 404 to anyone who isn't an admin, and to
+    everyone when `ENABLE_ADMIN` is off. `@Public()` skips the access check
+    (only `/healthz` uses it).
+  - `middleware/response-hooks.ts` adds security headers and logs each request.
+  - `config.ts` reads the environment variables.
+
+  Logging goes through Nest's `Logger`. `LOG_LEVEL` can be `error`, `warn`,
+  `info` (the default), `debug` or `verbose`.
+- **Pages:** a Vue app with Vue Router (`client/`), built by Vite. The browser
+  takes over the server-rendered HTML (hydration) and fetches
+  `/api/pages/:page` as you move between pages.
+- **Shared types** (`shared/`) are used by both, so they can't disagree about
+  what a card looks like.
+- **The image** holds only `dist/`: the browser files, the server-rendering
+  bundle and the server bundle, each with its dependencies built in.
 
 ## Banner images
 
-Each server can have a banner. Upload images on the Admin page to build a small
+Steam games get their Steam artwork automatically. To use your own banner instead, upload images on the Admin page to build a small
 library, then pick one in a server's form, or upload a new one right there. PNG,
 JPEG, WebP and GIF are accepted (no SVG), up to `MAX_UPLOAD_MB` (default 5).
 Images are stored in your Postgres database, so backing it up covers them too.
@@ -81,12 +134,11 @@ Images are stored in your Postgres database, so backing it up covers them too.
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `DATABASE_URL` | none, required | Your Postgres connection string |
-| `DOCKER_HOST` | `tcp://socket-proxy:2375` | Socket proxy, or `unix:///var/run/docker.sock` for dev |
-| `STEALTH` | `true` | Drop unauthorized requests without replying |
-| `PORT` / `TUNNEL_PORT` | `9550` / `9551` | LAN port / tunnel-only port |
-| `LAN_CIDRS` | private ranges | Source IPs that count as home on the LAN port |
-| `TRUST_LAN_PORT` | `false` | Skip the source-IP check on the LAN port (Docker Desktop on Mac only) |
-| `IP_LOOKUP_URL` | `https://api.ipify.org` | Where your public IP is looked up (cached 5 min) |
+| `AMP_URL` | none, required | Your AMP 3 panel, e.g. `http://192.168.1.10:8443` |
+| `AMP_USERNAME` / `AMP_PASSWORD` | none, required | The view-only AMP account |
+| `ENABLE_ADMIN` | `false` | Admin pages on, every visitor an admin (except through Cloudflare). Only on a copy you run yourself |
+| `PORT` | `9550` | The port to listen on |
+| `IP_LOOKUP_URL` | `https://api.ipify.org` | Fallback public IP lookup when AMP reports no public address (cached 5 min) |
 | `MAX_UPLOAD_MB` | `5` | Banner upload limit |
 
 The connection address can be overridden on the Admin page, for example with a
@@ -94,10 +146,13 @@ DDNS hostname.
 
 ## Security notes
 
-- Admin rights come from your IP address, not a login. To stop other websites
-  from submitting forms on your behalf, every admin `POST` must carry an
-  `Origin` header that matches the dashboard.
-- Pages are sent with a strict Content-Security-Policy, `Referrer-Policy: same-origin`
+- Admin rights come from `ENABLE_ADMIN`, not a login. To stop other websites
+  from sending requests on your behalf, every request that changes something
+  must come from the dashboard's own pages (a matching `Origin` header, or
+  `Sec-Fetch-Site: same-origin`).
+- Pages are sent with a strict Content-Security-Policy (scripts, styles,
+  images and requests only from the dashboard itself; no inline scripts: the
+  page data is embedded as non-executable JSON), `Referrer-Policy: same-origin`
   (keys live in URLs, so they're never sent to other sites), and `noindex`.
 - Share keys are 192-bit random values. They're stored in plain text so you can
   copy a link again later.

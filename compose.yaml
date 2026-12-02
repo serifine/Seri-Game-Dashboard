@@ -8,31 +8,12 @@ services:
     build: .
     image: seri-game-dashboard:dev
     restart: unless-stopped
-    labels: { seri.ignore: "true" }  # hide from the dashboard's container list
-    depends_on: [socket-proxy]
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env (copy .env.example)}
-      STEALTH: ${STEALTH:-true}
-      TRUST_LAN_PORT: ${TRUST_LAN_PORT:-false}
-      DOCKER_HOST: tcp://socket-proxy:2375
+      AMP_URL: ${AMP_URL:?Set AMP_URL in .env}
+      AMP_USERNAME: ${AMP_USERNAME:?Set AMP_USERNAME in .env}
+      AMP_PASSWORD: ${AMP_PASSWORD:?Set AMP_PASSWORD in .env}
+      # A local copy for managing things: admin pages on. Never on the copy Cloudflare serves.
+      ENABLE_ADMIN: ${ENABLE_ADMIN:-false}
     ports:
-      - "9550:9550"   # LAN port. The tunnel port (9551) is never published.
-    networks: [backend, frontend]
-
-  # Read-only access to the Docker API: lists and inspects containers, nothing else.
-  socket-proxy:
-    image: tecnativa/docker-socket-proxy:v0.4.1
-    restart: unless-stopped
-    labels: { seri.ignore: "true" }
-    environment:
-      CONTAINERS: 1
-      POST: 0
-      DISABLE_IPV6: 1
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    networks: [backend]
-
-networks:
-  backend:
-    internal: true
-  frontend: {}
+      - "127.0.0.1:9550:9550"   # Only reachable from this computer.
